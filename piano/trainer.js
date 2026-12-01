@@ -134,6 +134,7 @@ function yin(x,sr){
 }
 const toMidi=f=>69+12*Math.log2(f/440);
 function gate(){return Math.max(.0025,DET.floor*(11-S.sens)*.9+.0015);}
+const confMin=()=>.80+(10-S.sens)*.012; // sensibilité 10 : 0,80 · 6 : 0,85 · 1 : 0,91
 
 function analyse(ts){
   if(!an)return;
@@ -155,7 +156,7 @@ function analyse(ts){
     if(!ds||ds.length!==tbuf.length>>1)ds=new Float32Array(tbuf.length>>1);
     for(let i=0;i<ds.length;i++)ds[i]=(tbuf[2*i]+tbuf[2*i+1])*.5;
     const r=yin(ds,ctx.sampleRate/2);
-    if(r&&r.conf>.82&&r.f>70&&r.f<1500)pitch=toMidi(r.f);
+    if(r&&r.conf>confMin()&&r.f>70&&r.f<1500)pitch=toMidi(r.f);
   }
   DET.pitch=pitch;
   const pre=DET.hist.length?[...DET.hist].sort((a,b)=>a-b)[DET.hist.length>>1]:null; // ce qui sonnait juste avant
@@ -201,6 +202,7 @@ function analyse(ts){
         if((avg>=lo&&avg<=hi)||matches(tgt,avg))resolveAttempt(at,tgt.m[0],ts);}
       else if(ts-at.t>=240){DET.attempt=null;resolveAttempt(at,tgt.m[0],ts);}
     }
+    else if(stable&&at.weak&&S.sens<=3){DET.attempt=null;}
     else if(stable&&at.weak){
       DET.attempt=null;
       const fresh=at.pre===null||Math.abs(avg-at.pre)>.6;
@@ -209,15 +211,8 @@ function analyse(ts){
     else if(stable){DET.attempt=null;resolveAttempt(at,avg,ts);}
     else if(ts-at.t>280)DET.attempt=null;
   }
-  // note qui arrive sans attaque nette (legato) : seulement en pas à pas
   if(pitch!==null){DET.stable.push(pitch);if(DET.stable.length>5)DET.stable.shift();}else DET.stable.length=0;
-  if(!DET.attempt&&S.phase==='play'&&S.mode==='wait'&&DET.stable.length>=5&&S.notes[S.pending]&&S.notes[S.pending].m.length===1&&effHand()!=='both'){
-    const st=DET.stable,avg=st.reduce((a,b)=>a+b,0)/st.length;
-    if(st.every(v=>Math.abs(v-avg)<.4)){
-      const t=S.notes[S.pending],prev=S.notes[S.last];
-      if(t&&matches(t,avg)&&!(prev&&prev.m.some(x=>pc(x)===pc(avg)))){accept(S.pending,ts);DET.stable.length=0;}
-    }
-  }
+  // (pas de validation sans attaque : sur un piano, une note qui sonne encore — pédale, résonance — ne doit jamais compter)
 }
 function attemptTarget(at){
   if(S.mode==='wait')return S.notes[S.pending]||null;
@@ -263,7 +258,7 @@ function leftHeard(n,base){
   return n.lh.every((m,i)=>{const now=lhParts(m,n.rh),b=base[i]||[];return now.some((v,k)=>v>2*(b[k]||0)&&v>=.15*ref);});
 }
 function pcDist(a,b){let d=((a-b)%12+12)%12;return Math.min(d,12-d);}
-function matches(n,m){return n.m.some(x=>pcDist(x,m)<=.6);}
+function matches(n,m){return n.m.some(x=>Math.abs(m-x)<=.6||(x<55&&Math.abs(m-x-12)<=.6));}
 
 function resolveAttempt(at,m,ts){
   if(S.phase!=='play')return;
@@ -293,9 +288,10 @@ function accept(i,ts){
 }
 function wrong(t,m){
   t.slip=true;S.errors++;
-  const d=((m-t.m[0])%12+12)%12,up=d>6;
-  showHint(`Tu joues ${nameFr(m)} · vise ${t.m.map(nameFr).join(' + ')}`,'off');
-  flashPop(up?'Plus à droite →':'Plus à gauche ←','var(--coral)');
+  // à droite = plus aigu ; même nom de note mais autre octave : on le dit
+  const x=t.m.reduce((a,b)=>Math.abs(b-m)<Math.abs(a-m)?b:a),right=m<x,oct=pcDist(m,x)<=.6;
+  showHint(oct?`Bonne note, mais une octave trop ${right?'grave':'aiguë'}`:`Tu joues ${nameFr(m)} · vise ${t.m.map(nameFr).join(' + ')}`,'off');
+  flashPop(oct?(right?'Une octave à droite →':'Une octave à gauche ←'):(right?'Plus à droite →':'Plus à gauche ←'),'var(--coral)');
 }
 
 /* ================= Boucle ================= */
