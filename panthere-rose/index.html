@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Panthère rose · Piano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../piano/trainer.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="home" href="../" aria-label="Tous les morceaux">‹</a>
+    <div class="brand"><b>Panthère <i>rose</i></b><span>au piano</span></div>
+    <nav class="chips" id="chips" aria-label="Parties du morceau"></nav>
+  </header>
+
+  <section class="stage" id="stage">
+    <canvas id="hw" aria-label="Notes qui tombent sur le clavier"></canvas>
+    <div class="big" id="big"></div>
+    <div class="pop" id="pop"></div>
+    <div class="scrollhint" id="scrollHint">⇅ Glisse pour parcourir</div>
+  </section>
+
+  <section class="controls">
+    <button class="btn primary" id="playBtn" type="button"><span id="playIc"></span><span id="playTx">Jouer</span></button>
+    <button class="btn icon" id="restartBtn" type="button" title="Recommencer (R)" aria-label="Recommencer"></button>
+    <button class="btn" id="listenBtn" type="button"></button>
+    <div class="seg" role="group" aria-label="Main">
+      <button type="button" id="hRight" aria-pressed="true">Main droite</button>
+      <button type="button" id="hLeft" aria-pressed="false">Main gauche</button>
+      <button type="button" id="hBoth" aria-pressed="false">Les deux</button>
+    </div>
+    <button class="btn toggle" id="bassBtn" type="button" aria-pressed="false" title="La main gauche ne joue que les basses (sans les accords)">Basses seules</button>
+    <button class="btn toggle" id="loopBtn" type="button" aria-pressed="false" title="Rejouer en boucle la mesure où tu es"></button>
+    <div class="seg" role="group" aria-label="Mode">
+      <button type="button" id="mWait" aria-pressed="true">Pas à pas</button>
+      <button type="button" id="mRhythm" aria-pressed="false">En rythme</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="speed" role="group" aria-label="Vitesse">
+      <button type="button" id="slower" aria-label="Moins vite">−</button>
+      <output id="speedOut"><b>50 %</b><small>55 BPM</small></output>
+      <button type="button" id="faster" aria-label="Plus vite">+</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="card">
+      <div class="lbl">Joue</div>
+      <div class="note-big" id="tNote">Mi</div>
+      <div class="where" id="tWhere"></div>
+      <div class="next" id="tNext"></div>
+    </div>
+    <div class="card">
+      <div class="lbl">J'entends</div>
+      <div class="row">
+        <div class="heard-note" id="hNote">…</div>
+        <div class="meter" title="Volume du micro"><i id="lvl"></i><u id="gateMark"></u></div>
+      </div>
+      <div class="hint" id="hHint"></div>
+      <label class="sens" for="sens">Sensibilité <input type="range" id="sens" min="1" max="10" step="1" value="6"></label>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="startOv">
+  <div class="dialog">
+    <svg class="logo" viewBox="0 0 170 76" aria-hidden="true">
+      <rect x="44" y="4" width="18" height="22" rx="4" fill="#ffc53d"/><rect x="62" y="16" width="18" height="10" rx="4" fill="#ffc53d" opacity=".8"/><rect x="98" y="0" width="18" height="26" rx="4" fill="#3ddc97"/>
+      <g fill="#eef1f6"><rect x="4" y="34" width="21" height="40" rx="2"/><rect x="27" y="34" width="21" height="40" rx="2"/><rect x="50" y="34" width="21" height="40" rx="2"/><rect x="73" y="34" width="21" height="40" rx="2"/><rect x="96" y="34" width="21" height="40" rx="2"/><rect x="119" y="34" width="21" height="40" rx="2"/><rect x="142" y="34" width="21" height="40" rx="2"/></g>
+      <rect x="50" y="34" width="21" height="40" rx="2" fill="#ffc53d"/>
+      <g fill="#11151c"><rect x="19" y="34" width="13" height="24" rx="2"/><rect x="42" y="34" width="13" height="24" rx="2"/><rect x="88" y="34" width="13" height="24" rx="2"/><rect x="111" y="34" width="13" height="24" rx="2"/><rect x="134" y="34" width="13" height="24" rx="2"/></g>
+    </svg>
+    <h1>Panthère <i>rose</i></h1>
+    <p>Mets-toi au piano. L'appli t'écoute et avance avec toi.</p>
+    <div class="err" id="startErr" hidden></div>
+    <button class="btn primary" id="goBtn" type="button">Allumer le micro</button>
+    <button class="mini" id="noMicBtn" type="button" hidden>Continuer sans micro</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOv" hidden>
+  <div class="dialog">
+    <div class="lbl" id="endSec">Les Mi</div>
+    <div class="stars" id="endStars"></div>
+    <div class="score" id="endScore"></div>
+    <button class="btn primary" id="endNext" type="button">Partie suivante</button>
+    <div class="btns">
+      <button class="btn" id="endAgain" type="button">Rejouer</button>
+      <button class="btn" id="endFaster" type="button">Plus vite</button>
+    </div>
+  </div>
+</div>
+
+<script src="../piano/trainer.js"></script>
+<script>
+// La Panthère rose (Henry Mancini), mi mineur, 4 temps, croches « swing » (longue-courte).
+// Unité = la noire ; une croche swing = 2/3 + 1/3 de temps. Main gauche : Mi grave sur le 1er temps, Si sur le 3e.
+PianoTrainer(({N})=>{
+const BAR=4,S=2/3;
+// suite de croches swing à partir du temps t
+const sw=(t,notes)=>notes.map((m,i)=>m&&N(t+Math.floor(i/2)+(i%2?S:0),i%2?1/3:S,m)).filter(Boolean);
+// début de phrase : (Ré♯) Mi — Fa♯ Sol — Ré♯ | Mi Fa♯ Sol Do Si … (t = début de la 1re mesure)
+const head=t=>[N(t-1/3,1/3,63),N(t,1,64),N(t+1+S,1/3,66),N(t+2,1,67),N(t+3+S,1/3,63)];
+const A1=t=>[...head(t),...sw(t+4,[64,66,67,72,71,64,67,71]),       // Mi Fa♯ Sol Do Si Mi Sol Si
+  N(t+8,2,70),...sw(t+10,[69,67,64,62]),N(t+12,3.6,64)];              // Si♭ — La Sol Mi Ré | Mi
+const A2=t=>[...head(t),...sw(t+4,[64,66,67,72,71,67,71,76]),       // Mi Fa♯ Sol Do Si Sol Si Mi
+  N(t+8,7.6,75)];                                                     // Mi♭ tenu
+const fin=t=>[...sw(t,[76,74,71,69,67,64]),                          // Mi Ré Si La Sol Mi
+  ...sw(t+4,[70,69,70,69,70,69,70,69]),                               // Si♭ La Si♭ La …
+  ...sw(t+8,[67,64,62,0,64,64]),N(t+11,1,64)];                        // Sol Mi Ré — Mi Mi Mi
+const bass=(t,bars)=>[].concat(...Array.from({length:bars},(_,i)=>[N(t+i*4,1,40),N(t+i*4+2,1,47)]));
+const PARTS={
+  theme:{name:'Le thème',off:1,len:17,rh:A1(1),lh:bass(1,4)},
+  variante:{name:'La variante',off:1,len:17,rh:A2(1),lh:bass(1,4)},
+  fin:{name:'La fin',len:12,rh:fin(0),lh:bass(0,3)},
+  tout:{name:'Tout',off:1,len:61,rh:[...A1(1),...A2(17),...A1(33),...fin(49)],lh:bass(1,15)}
+};
+return {key:'panthereRose.piano.v1',bpm:100,bar:BAR,start:'theme',order:['theme','variante','fin'],parts:PARTS};
+});
+</script>
+</body>
+</html>
