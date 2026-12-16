@@ -102,13 +102,15 @@
 PianoTrainer(({N})=>{
 const BAR=3;
 const at=(off,bar,b)=>off+(bar-1)*BAR+b;
-const lh=(off,bar)=>bar%2?[N(at(off,bar,0),1,43),N(at(off,bar,1),2,[59,62,66])]:[N(at(off,bar,0),1,38),N(at(off,bar,1),2,[57,61,66])];
+// held = la main droite tient déjà le Fa♯ du haut de l'accord : la main gauche ne joue que les 2 notes du bas
+const lh=(off,bar,held)=>{const ch=bar%2?[59,62,66]:[57,61,66],c=held?ch.filter(m=>m!==66):ch;
+  return [N(at(off,bar,0),1,bar%2?43:38),N(at(off,bar,1),2,c)];};
 // mélodie : Fa♯ La | Sol Fa♯ Do♯ | Si Do♯ Ré | La —
 const phrase=(off,bar)=>[N(at(off,bar,1),1,78),N(at(off,bar,2),1,81),
   N(at(off,bar+1,0),1,79),N(at(off,bar+1,1),1,78),N(at(off,bar+1,2),1,73),
   N(at(off,bar+2,0),1,71),N(at(off,bar+2,1),1,73),N(at(off,bar+2,2),1,74),N(at(off,bar+3,0),3,69)];
 // Partie 1 : 4 mesures d'introduction (main gauche seule), 1re phrase, puis Fa♯ tenu 4 mesures (mesures 1 à 12)
-const p1={rh:[...phrase(0,5),N(at(0,9,0),12,66)],lh:[].concat(...Array.from({length:12},(_,i)=>lh(0,i+1)))};
+const p1={rh:[...phrase(0,5),N(at(0,9,0),12,66)],lh:[].concat(...Array.from({length:12},(_,i)=>lh(0,i+1,i+1>=9)))};   // mesures 9 à 12 : Fa♯ tenu à la main droite
 // Partie 2 : 2e phrase, puis Do♯ — Fa♯ — Mi tenu (mesures 13 à 21)
 const p2=off=>({rh:[...phrase(off,1),N(at(off,5,0),3,73),N(at(off,6,0),3,78),N(at(off,7,0),9,76)],
   lh:[].concat(...Array.from({length:9},(_,i)=>lh(off,i+1)))});   // la mesure 13 commence sur Sol, comme la 1
